@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hệ thống hồ sơ xử lý</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #0b1f3a;
+    color: #eaf1fb;
+    padding: 24px 16px 60px;
+  }
+  input, button {
+    font-family: inherit;
+    font-size: 14px;
+  }
+  input[type="text"], input[type="password"], input[type="number"] {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1.5px solid #2f5d9e;
+    border-radius: 10px;
+    background: #0f2745;
+    outline: none;
+    color: #eaf1fb;
+  }
+  input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    accent-color: #f2b134;
+    border-radius: 6px;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  input:focus {
+    border-color: #f2b134;
+    box-shadow: 0 0 0 2px rgba(242,177,52,0.25);
+  }
+  input:disabled {
+    background: #16324f !important; color: #5c7597 !important; cursor: not-allowed;
+  }
+  button {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1.5px solid #2f5d9e;
+    background: #0f2745;
+    color: #eaf1fb;
+    cursor: pointer;
+  }
+  button:hover { background: #16345c; }
+  button:active { transform: scale(0.98); }
+  .card {
+    background: #0f2745;
+    border: 1px solid #2f5d9e;
+    border-radius: 14px;
+  }
+  #login-screen {
+    max-width: 360px;
+    margin: 40px auto;
+    padding: 32px;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  #dashboard {
+    max-width: 980px;
+    margin: 0 auto;
+    display: none;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .text-secondary { color: #9fb8dd; }
+  .text-danger { color: #ff8a8a; }
+  .avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: #1f4e8c; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; color: #f2b134;
+  }
+  .btn-primary {
+    background: #f2b134; color: #0b1f3a; border: none; font-weight: 700;
+  }
+  .btn-primary:hover { background: #d99c22; }
+  .btn-selected {
+    background: #1f4e8c; color: #fff; border-color: #5b9bd9;
+  }
+  .charge-btn {
+    text-align: left; width: 100%; white-space: normal; line-height: 1.4; padding: 8px 12px;
+    margin-bottom: 8px; min-width: 0;
+  }
+  .level-header {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    border: none; background: transparent; padding: 0 0 8px; font-weight: 600; font-size: 13px;
+  }
+  .level-chip {
+    font-size: 12px; padding: 3px 10px; border-radius: 8px; background: #f2b134; color: #0b1f3a; font-weight: 700;
+  }
+  input[type="number"].mult-input {
+    width: 56px !important;
+    flex: 0 0 56px !important;
+    height: 38px; text-align: center; padding: 0;
+  }
+  .field-hint {
+    font-size: 11px; color: #ff8a8a; margin: 4px 0 0;
+  }
+  .toggle-field {
+    display: flex; align-items: center; gap: 8px; min-height: 40px;
+  }
+  .toggle-field label {
+    font-size: 13px; cursor: pointer;
+  }
+  .field-label {
+    font-size: 13px; color: #9fb8dd; display: block; margin-bottom: 4px;
+  }
+  .control-panel {
+    background: #0f2745; border: 1px solid #2f5d9e; border-radius: 16px;
+    padding: 16px; margin-bottom: 16px;
+  }
+  .control-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 16px;
+  }
+  .notice-bar {
+    font-size: 13px; color: #9fb8dd; background: #0f2745; border: 1px solid #2f5d9e;
+    border-radius: 12px; padding: 10px 16px; margin-bottom: 16px;
+  }
+  .notice-bar a { color: #f2b134; font-weight: 600; text-decoration: underline; }
+  .result-card {
+    border: 2px solid #f2b134; border-radius: 26px;
+    padding: 20px 26px; margin-bottom: 16px; background: #0f2745;
+  }
+  .action-row {
+    display: flex; gap: 12px; margin-bottom: 20px;
+  }
+  .btn-copy {
+    flex: 1; background: #2e9e46; color: #fff; border: none; font-weight: 700;
+    border-radius: 999px; height: 44px;
+  }
+  .btn-copy:hover { background: #278239; }
+  .btn-reset {
+    flex: 1; background: #d84343; color: #fff; border: none; font-weight: 700;
+    border-radius: 999px; height: 44px;
+  }
+  .btn-reset:hover { background: #b93636; }
+  .disabled-zone {
+    opacity: 0.4; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="login-screen" class="card">
+  <div style="display:flex; flex-direction:column; align-items:center; gap:4px; margin-bottom:24px;">
+    <div class="avatar" style="width:48px;height:48px;">🔒</div>
+    <p style="font-weight:600; font-size:18px; margin:8px 0 0;">Đăng nhập hệ thống</p>
+    <p class="text-secondary" style="font-size:13px; margin:0;">Dành cho quản trị viên</p>
+  </div>
+  <div style="display:flex; flex-direction:column; gap:12px;">
+    <div>
+      <label class="field-label">Tài khoản</label>
+      <input id="username" type="text" placeholder="admin" />
+    </div>
+    <div>
+      <label class="field-label">Mật khẩu</label>
+      <input id="password" type="password" placeholder="Nhập mật khẩu" />
+    </div>
+    <p id="error-msg" class="text-danger" style="font-size:13px; margin:0; min-height:16px;"></p>
+    <button id="login-btn" class="btn-primary" style="width:100%;">Đăng nhập</button>
+  </div>
+</div>
+
+<div id="dashboard">
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="avatar">AD</div>
+      <div>
+        <p style="font-weight:600; font-size:15px; margin:0;" id="welcome-name">Xin chào, admin</p>
+        <p class="text-secondary" style="font-size:12px; margin:0;">Quản trị viên hệ thống</p>
+      </div>
+    </div>
+    <button id="logout-btn">Đăng xuất</button>
+  </div>
+
+  <div class="notice-bar">
+    Không lạm dụng phần hỗ trợ này, không rõ luật vui lòng vào đọc lại luật tại <a href="#">Bộ luật S1</a>
+  </div>
+
+  <div class="control-panel">
+    <div class="control-grid" style="margin-bottom:14px;">
+      <div>
+        <label class="field-label">Vi phạm luật người tiêu dùng (số bill)</label>
+        <input id="bill-count" type="number" min="1" max="99" placeholder="1-99" disabled />
+        <p id="bill-hint" class="field-hint">Chọn ít nhất 1 tội danh từ mức độ 2 trở lên để mở ô này</p>
+      </div>
+      <div class="toggle-field">
+        <input id="nvqs-checkbox" type="checkbox" />
+        <label for="nvqs-checkbox">Có giấy NVQS</label>
+      </div>
+      <div class="toggle-field">
+        <input id="only-possession-checkbox" type="checkbox" />
+        <label for="only-possession-checkbox">Chỉ có tội tàng trữ</label>
+      </div>
+      <div class="toggle-field">
+        <input id="reduce-coop-checkbox" type="checkbox" />
+        <label for="reduce-coop-checkbox">Có hợp tác giảm 10p</label>
+      </div>
+      <div class="toggle-field">
+        <input id="reduce-invest-checkbox" type="checkbox" />
+        <label for="reduce-invest-checkbox">Giảm 10p điều tra</label>
+      </div>
+      <div class="toggle-field">
+        <input id="reduce-surrender-checkbox" type="checkbox" />
+        <label for="reduce-surrender-checkbox">Giảm 10p đầu thú</label>
+      </div>
+      <div>
+        <label class="field-label">Giảm phút tự chọn</label>
+        <input id="reduce-custom" type="number" min="0" placeholder="0" />
+      </div>
+    </div>
+
+    <div class="control-grid">
+      <div>
+        <label class="field-label">Tên</label>
+        <input id="input-ten" type="text" placeholder="Nhập họ tên" />
+      </div>
+      <div>
+        <label class="field-label">CCCD</label>
+        <input id="input-cccd" type="text" inputmode="numeric" placeholder="Chỉ nhập số" />
+      </div>
+    </div>
+  </div>
+
+  <div class="result-card">
+    <p id="out-ten" style="font-size:14px; margin:0 0 6px; font-weight:600;">Tên:</p>
+    <p id="out-cccd" style="font-size:14px; margin:0 0 6px; font-weight:600;">CCCD:</p>
+    <p id="out-toidanh" style="font-size:14px; margin:0 0 6px; font-weight:600;">Tội Danh:</p>
+    <p id="out-mucan" style="font-size:14px; margin:0 0 6px; font-weight:600;">Mức Án: 0p</p>
+    <p style="font-size:14px; margin:0;">Đã xử lý</p>
+  </div>
+
+  <div class="action-row">
+    <button id="copy-btn" class="btn-copy">Chỉ Sao Chép Tội Danh</button>
+    <button id="clear-btn" class="btn-reset">Reset Tội Danh</button>
+  </div>
+
+  <div id="levels-container" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;"></div>
+</div>
+
+<script>
+const LEVELS = [
+  {
+    id: 1,
+    title: 'Mức độ 1',
+    minutes: 20,
+    locked: false,
+    items: [
+      { id: 'l1c1', label: 'Sử dụng nắm đấm gây rối trật tự công cộng' },
+      { id: 'l1c2', label: 'Gây rối trật tự nơi công cộng' },
+      { id: 'l1c3', label: 'Tội cản trở người thi hành công vụ' },
+      { id: 'l1c4', label: 'Hỗ trợ đồng bọn, trợ giúp tội phạm' },
+      { id: 'l1c5', label: 'Không giao nộp tang vật trong vụ án' },
+      { id: 'l1c6', label: 'Tàng trữ hoặc sử dụng vật phẩm trái phép tại nơi công cộng' },
+      { id: 'l1c7', label: 'Trộm cắp bất hợp pháp tài sản công dân (Nhập Nha Khiên Đồ)' },
+      { id: 'l1c8', label: 'Tội phá hoại tài sản Nhà Nước' }
+    ]
+  },
+  {
+    id: 2,
+    title: 'Mức độ 2',
+    minutes: 30,
+    locked: false,
+    items: [
+      { id: 'l2c1', label: 'Nhập cư trái phép (Không đăng truy nã)', hidden: true },
+      { id: 'l2c2', label: 'Tàng trữ chất cấm trái phép (Không đăng truy nã)', hidden: true },
+      { id: 'l2c3', label: 'Vu khống người khác' },
+      { id: 'l2c4', label: 'Lăng mạ, xúc phạm đến người khác' },
+      { id: 'l2c5', label: 'Có hành vi, lời lẽ xúc phạm đến người ban ngành đang onlduty làm nhiệm vụ (Không đăng truy nã)', hidden: true },
+      { id: 'l2c6', label: 'Có hành vi giả dạng, tự xưng người nhà nước' },
+      { id: 'l2c7', label: 'Sử dụng vũ khí thô sơ nơi công cộng (Không đăng truy nã)', hidden: true },
+      { id: 'l2combo', label: 'Combo súng', combo: true },
+      { id: 'l2c8', label: 'Gây thương tích chưa nghiêm trọng cho người khác' },
+      { id: 'l2c9', label: 'Chống đối người thi hành công vụ. (Không đăng truy nã)', hidden: true },
+      { id: 'l2c10', label: 'Xâm nhập trụ sở, nơi làm việc thuộc Ban Ngành Nhà Nước' },
+      { id: 'l2c11', label: 'Có hành động, lời nói, kênh chat ingame đe doạ người thuộc Ban Ngành Nhà Nước đang onlduty làm nhiệm vụ' },
+      { id: 'l2c12', label: 'Có hành vi lừa đảo chiếm đoạt tài sản người khác' }
+    ]
+  },
+  {
+    id: 3,
+    title: 'Mức độ 3',
+    minutes: 60,
+    locked: false,
+    items: [
+      { id: 'l3c1', label: 'Tấn công gây thương tích nghiêm trọng cho người khác', multiplier: true },
+      { id: 'l3c2', label: 'Tấn công sĩ quan, nhân viên Ban Ngành Nhà Nước đang onlduty thực hiện nhiệm vụ', multiplier: true },
+      { id: 'l3c3', label: 'Có hành vi rao bán, hỏi mua vũ khí nóng trái phép tại nơi công cộng' }
+    ]
+  },
+  {
+    id: 4,
+    title: 'Mức độ 4',
+    minutes: 120,
+    locked: false,
+    items: [
+      { id: 'l4c1', label: 'Tấn công Quản Lý Ban Ngành (QLBN)', multiplier: true },
+      { id: 'l4c2', label: 'Tấn công Nhân Viên Văn Phòng Chính Phủ (VPCP)', multiplier: true },
+      { id: 'l4c3', label: 'Tấn công Nhân Viên Truyền Thông đang onlduty làm nhiệm vụ', multiplier: true },
+      { id: 'l4c4', label: 'Tấn công Nhân viên y tế', multiplier: true },
+      { id: 'l4c5', label: 'Xâm Nhập Trái Phép Khu Quân Sự' },
+      { id: 'l4c6', label: 'Xâm Nhập Trái Phép Nhà Tù' },
+      { id: 'l4c7', label: 'Xâm Nhập Trái Phép Học Viện Cảnh Sát' }
+    ]
+  },
+  {
+    id: 5,
+    title: 'Mức độ 5',
+    minutes: 180,
+    locked: false,
+    items: [
+      { id: 'l5c1', label: 'Tấn Công Thống Đốc, Thị Trưởng Thành Phố' }
+    ]
+  },
+  {
+    id: 6,
+    title: 'Mức độ 6',
+    minutes: 200,
+    locked: false,
+    items: [
+      { id: 'l6c1', label: 'Bạo Động Thành Phố', multiplier: true, cap: 1000 },
+      { id: 'l6c2', label: 'Tấn Công Trụ Sở Ban Ngành Nhà Nước', multiplier: true, cap: 1000 }
+    ]
+  }
+];
+
+const CAP_L1_5 = 500;          // mức độ 1-5 cộng dồn tối đa 500p
+const CAP_GRAND_TOTAL = 2500;  // tổng mức án tối đa của tất cả (500 + 1000 + 1000)
+const POSSESSION_LABEL = 'Tàng trữ vũ khí nóng trái phép';
+const POSSESSION_MINUTES = 30;
+
+const itemLevelMap = {};
+const itemCapMap = {};
+LEVELS.forEach(level => {
+  level.items.forEach(item => {
+    itemLevelMap[item.id] = level.id;
+    if (item.cap) itemCapMap[item.id] = item.cap;
+  });
+});
+
+const selected = new Set();
+const chargeButtons = {};
+const multipliers = {};
+let comboSelected = false;
+let comboBtnRef = null;
+
+const levelsContainer = document.getElementById('levels-container');
+
+LEVELS.forEach(level => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.style.padding = '16px';
+  if (level.locked) card.style.opacity = '0.5';
+
+  const header = document.createElement('button');
+  header.className = 'level-header';
+  header.disabled = level.locked;
+  header.style.cursor = level.locked ? 'not-allowed' : 'pointer';
+  header.innerHTML = '<span class="level-chip">' + level.title + ' · ' + level.minutes + 'p' + (level.locked ? ' · khoá' : '') + '</span><span class="chevron">▾</span>';
+
+  const list = document.createElement('div');
+  list.style.display = 'flex';
+  list.style.flexDirection = 'column';
+
+  if (!level.locked) {
+    header.addEventListener('click', () => {
+      const isOpen = list.style.display !== 'none';
+      list.style.display = isOpen ? 'none' : 'flex';
+      header.querySelector('.chevron').textContent = isOpen ? '▸' : '▾';
+    });
+  }
+
+  level.items.forEach(item => {
+    if (item.combo) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'border:1px solid #2f5d9e; border-radius:8px; padding:8px; margin-bottom:8px; display:flex; flex-direction:column; gap:6px;';
+
+      const comboBtn = document.createElement('button');
+      comboBtn.textContent = 'Sử dụng vũ khí nóng (combo)';
+      comboBtn.className = 'charge-btn';
+      comboBtn.style.marginBottom = '0';
+      comboBtn.disabled = level.locked;
+      if (level.locked) comboBtn.style.cursor = 'not-allowed';
+      if (!level.locked) {
+        comboBtn.addEventListener('click', () => {
+          comboSelected = !comboSelected;
+          comboBtn.classList.toggle('btn-selected', comboSelected);
+          updateOutputs();
+        });
+      }
+      comboBtnRef = comboBtn;
+
+      wrap.appendChild(comboBtn);
+      list.appendChild(wrap);
+      return;
+    }
+
+    if (item.multiplier) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex; align-items:center; gap:6px; margin-bottom:8px;';
+
+      const btn = document.createElement('button');
+      btn.textContent = item.label;
+      btn.className = 'charge-btn';
+      btn.style.marginBottom = '0';
+      btn.style.flex = '1';
+      btn.disabled = level.locked;
+      if (level.locked) btn.style.cursor = 'not-allowed';
+
+      const numInput = document.createElement('input');
+      numInput.type = 'number';
+      numInput.min = '1';
+      numInput.value = '1';
+      numInput.className = 'mult-input';
+      numInput.disabled = true;
+      numInput.title = 'Số lần (x) - không giới hạn';
+
+      if (!level.locked) {
+        btn.addEventListener('click', () => {
+          if (selected.has(item.id)) {
+            selected.delete(item.id);
+            btn.classList.remove('btn-selected');
+            numInput.disabled = true;
+            numInput.value = '1';
+            multipliers[item.id] = 1;
+          } else {
+            selected.add(item.id);
+            btn.classList.add('btn-selected');
+            numInput.disabled = false;
+          }
+          updateOutputs();
+        });
+        numInput.addEventListener('input', () => {
+          let n = parseInt(numInput.value, 10);
+          if (isNaN(n) || n < 1) n = 1;
+          numInput.value = String(n);
+          multipliers[item.id] = n;
+          updateOutputs();
+        });
+      }
+
+      chargeButtons[item.id] = btn;
+      wrap.appendChild(btn);
+      wrap.appendChild(numInput);
+      list.appendChild(wrap);
+      return;
+    }
+
+    const btn = document.createElement('button');
+    btn.textContent = item.label;
+    btn.className = 'charge-btn';
+    btn.disabled = level.locked;
+    if (level.locked) btn.style.cursor = 'not-allowed';
+    if (!level.locked) {
+      btn.addEventListener('click', () => {
+        if (selected.has(item.id)) {
+          selected.delete(item.id);
+          btn.classList.remove('btn-selected');
+        } else {
+          selected.add(item.id);
+          btn.classList.add('btn-selected');
+        }
+        updateOutputs();
+      });
+    }
+    chargeButtons[item.id] = btn;
+    list.appendChild(btn);
+  });
+
+  card.appendChild(header);
+  card.appendChild(list);
+  levelsContainer.appendChild(card);
+});
+
+function updateOutputs() {
+  const toidanhEl = document.getElementById('out-toidanh');
+  const mucanEl = document.getElementById('out-mucan');
+  const nvqsActive = document.getElementById('nvqs-checkbox').checked;
+  const billInput = document.getElementById('bill-count');
+  const billHint = document.getElementById('bill-hint');
+  const onlyPossession = document.getElementById('only-possession-checkbox').checked;
+
+  const displayParts = [];
+  let baseTotal = 0;
+  let hasLevel2Plus = false;
+
+  if (onlyPossession) {
+    // Chế độ "chỉ có tội tàng trữ": bỏ qua toàn bộ lựa chọn mức độ + bill
+    displayParts.push(POSSESSION_LABEL);
+    baseTotal = POSSESSION_MINUTES;
+    billInput.disabled = true;
+    billInput.value = '';
+    if (billHint) billHint.style.display = 'none';
+    levelsContainer.classList.add('disabled-zone');
+  } else {
+    levelsContainer.classList.remove('disabled-zone');
+
+    let group15 = 0;
+    let group6 = 0;
+
+    LEVELS.forEach(level => {
+      if (level.locked) return;
+      level.items.forEach(item => {
+        if (item.combo) return;
+        if (selected.has(item.id)) {
+          const mult = item.multiplier ? (multipliers[item.id] || 1) : 1;
+          let minutes = level.minutes * mult;
+          if (itemCapMap[item.id]) minutes = Math.min(minutes, itemCapMap[item.id]);
+          if (level.id <= 5) {
+            group15 += minutes;
+          } else {
+            group6 += minutes;
+          }
+          if (level.id >= 2) hasLevel2Plus = true;
+          let label = item.label.replace(/\s*\(Không đăng truy nã\)\s*/g, '').trim();
+          if (item.multiplier && mult > 1) label += ' x' + mult;
+          displayParts.push(label);
+        }
+      });
+    });
+
+    if (comboSelected) {
+      hasLevel2Plus = true;
+      if (nvqsActive) {
+        group15 += 30;
+        displayParts.push('sử dụng vũ khí nóng nơi công cộng(Có giấy NVQS)');
+      } else {
+        group15 += 90;
+        displayParts.push('sử dụng vũ khí nóng nơi công cộng+sử dụng vũ khí nóng trái phép+tàng trữ vũ khí nóng trái phép');
+      }
+    }
+
+    const cappedGroup15 = Math.min(group15, CAP_L1_5);
+    let chargeTotal = cappedGroup15 + group6; // group6 items are already individually capped above
+
+    // Vi phạm luật người tiêu dùng chỉ được tính khi đã chọn ít nhất 1 tội danh từ mức độ 2 trở lên
+    if (hasLevel2Plus) {
+      billInput.disabled = false;
+      if (billHint) billHint.style.display = 'none';
+      const billRaw = parseInt(billInput.value, 10);
+      if (!isNaN(billRaw) && billRaw >= 1) {
+        const bill = Math.min(99, billRaw);
+        chargeTotal += bill * 5;
+        displayParts.push('vi phạm luật người tiêu dùng(' + bill + ')');
+      }
+    } else {
+      billInput.disabled = true;
+      billInput.value = '';
+      if (billHint) billHint.style.display = 'block';
+    }
+
+    baseTotal = Math.min(chargeTotal, CAP_GRAND_TOTAL);
+  }
+
+  // Các khoản giảm trừ (áp dụng sau khi đã tính/giới hạn mức án gốc)
+  const reduceCoop = document.getElementById('reduce-coop-checkbox').checked;
+  const reduceInvest = document.getElementById('reduce-invest-checkbox').checked;
+  const reduceSurrender = document.getElementById('reduce-surrender-checkbox').checked;
+  const customRaw = parseInt(document.getElementById('reduce-custom').value, 10);
+  const customReduce = (!isNaN(customRaw) && customRaw > 0) ? customRaw : 0;
+
+  const reduceLabels = [];
+  let reduceMinutes = 0;
+  if (reduceCoop) { reduceMinutes += 10; reduceLabels.push('hợp tác'); }
+  if (reduceInvest) { reduceMinutes += 10; reduceLabels.push('điều tra'); }
+  if (reduceSurrender) { reduceMinutes += 10; reduceLabels.push('đầu thú'); }
+  if (customReduce > 0) { reduceMinutes += customReduce; reduceLabels.push('tự chọn(' + customReduce + 'p)'); }
+
+  const finalTotal = baseTotal - reduceMinutes;
+
+  let toidanhText;
+  if (reduceMinutes > 0) {
+    const reduceText = 'Giảm ' + reduceMinutes + 'p ' + reduceLabels.join('+');
+    toidanhText = displayParts.length ? (displayParts.join(' + ') + ' (' + reduceText + ')') : ('(' + reduceText + ')');
+  } else {
+    toidanhText = displayParts.length ? displayParts.join(' + ') : '—';
+  }
+
+  toidanhEl.textContent = 'Tội Danh: ' + toidanhText;
+  mucanEl.textContent = 'Mức Án: ' + finalTotal + 'p';
+}
+
+document.getElementById('input-ten').addEventListener('input', e => {
+  document.getElementById('out-ten').textContent = 'Tên: ' + (e.target.value.trim() || '');
+});
+document.getElementById('input-cccd').addEventListener('input', e => {
+  const digitsOnly = e.target.value.replace(/[^0-9]/g, '');
+  e.target.value = digitsOnly;
+  document.getElementById('out-cccd').textContent = 'CCCD: ' + (digitsOnly || '');
+});
+document.getElementById('nvqs-checkbox').addEventListener('change', updateOutputs);
+document.getElementById('only-possession-checkbox').addEventListener('change', updateOutputs);
+document.getElementById('reduce-coop-checkbox').addEventListener('change', updateOutputs);
+document.getElementById('reduce-invest-checkbox').addEventListener('change', updateOutputs);
+document.getElementById('reduce-surrender-checkbox').addEventListener('change', updateOutputs);
+document.getElementById('reduce-custom').addEventListener('input', e => {
+  let v = e.target.value.replace(/[^0-9]/g, '');
+  e.target.value = v;
+  updateOutputs();
+});
+document.getElementById('bill-count').addEventListener('input', e => {
+  let v = e.target.value.replace(/[^0-9]/g, '');
+  if (v !== '') {
+    let n = parseInt(v, 10);
+    if (n > 99) n = 99;
+    v = String(n);
+  }
+  e.target.value = v;
+  updateOutputs();
+});
+
+document.getElementById('copy-btn').addEventListener('click', () => {
+  const text = document.getElementById('out-toidanh').textContent.replace(/^Tội Danh:\s*/, '');
+  navigator.clipboard.writeText(text).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { document.execCommand('copy'); } catch (err) {}
+    document.body.removeChild(ta);
+  });
+  const btn = document.getElementById('copy-btn');
+  const original = btn.textContent;
+  btn.textContent = 'Đã sao chép';
+  setTimeout(() => { btn.textContent = original; }, 1500);
+});
+
+document.getElementById('clear-btn').addEventListener('click', () => {
+  document.getElementById('input-ten').value = '';
+  document.getElementById('input-cccd').value = '';
+  document.getElementById('out-ten').textContent = 'Tên:';
+  document.getElementById('out-cccd').textContent = 'CCCD:';
+  document.getElementById('nvqs-checkbox').checked = false;
+  document.getElementById('only-possession-checkbox').checked = false;
+  document.getElementById('reduce-coop-checkbox').checked = false;
+  document.getElementById('reduce-invest-checkbox').checked = false;
+  document.getElementById('reduce-surrender-checkbox').checked = false;
+  document.getElementById('reduce-custom').value = '';
+  document.getElementById('bill-count').value = '';
+  selected.clear();
+  comboSelected = false;
+  Object.keys(multipliers).forEach(id => { multipliers[id] = 1; });
+  document.querySelectorAll('.mult-input').forEach(inp => {
+    inp.value = '1';
+    inp.disabled = true;
+  });
+  Object.values(chargeButtons).forEach(btn => btn.classList.remove('btn-selected'));
+  if (comboBtnRef) comboBtnRef.classList.remove('btn-selected');
+  updateOutputs();
+});
+
+const loginScreen = document.getElementById('login-screen');
+const dashboard = document.getElementById('dashboard');
+const errorMsg = document.getElementById('error-msg');
+
+async function tryLogin() {
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value.trim();
+  errorMsg.textContent = '';
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u, password: p })
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('welcome-name').textContent = 'Xin chào, ' + u;
+      loginScreen.style.opacity = '0';
+      loginScreen.style.transform = 'translateY(-12px)';
+      setTimeout(() => {
+        loginScreen.style.display = 'none';
+        dashboard.style.display = 'block';
+        requestAnimationFrame(() => {
+          dashboard.style.opacity = '1';
+          dashboard.style.transform = 'translateY(0)';
+        });
+      }, 500);
+    } else {
+      errorMsg.textContent = data.message || 'Sai tài khoản hoặc mật khẩu.';
+    }
+  } catch (err) {
+    errorMsg.textContent = 'Không kết nối được máy chủ.';
+  }
+}
+
+document.getElementById('login-btn').addEventListener('click', tryLogin);
+document.getElementById('password').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+document.getElementById('username').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+
+updateOutputs();
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  dashboard.style.opacity = '0';
+  dashboard.style.transform = 'translateY(12px)';
+  setTimeout(() => {
+    dashboard.style.display = 'none';
+    document.getElementById('username').value = '';
+    document.getElementById('password').value = '';
+    loginScreen.style.display = 'block';
+    loginScreen.style.transform = 'translateY(-12px)';
+    requestAnimationFrame(() => {
+      loginScreen.style.opacity = '1';
+      loginScreen.style.transform = 'translateY(0)';
+    });
+  }, 400);
+});
+</script>
+</body>
+</html>
